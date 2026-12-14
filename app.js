@@ -1,41 +1,42 @@
 // ============================================================================
 // OBSERVATORIO NACIONAL OBRAS POR IMPUESTOS (OxI) — PERÚ
-// Arquitectura WebGIS Abierta: Google Maps + Coropleta CIPRL + 25 Regiones
+// War Room PMO: Mapa Tenue Ejecutivo + Coropleta CIPRL + Control Predictivo
 // ============================================================================
 
-// 1. INICIALIZAR MAPA BASE CON CAPAS DE GOOGLE MAPS
+// 1. INICIALIZAR MAPA BASE (TENUE POR DEFECTO + RUTAS + SATELITAL)
 const map = L.map('map', { zoomControl: false }).setView([-9.8, -75.0], 5.5);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-    maxZoom: 20,
-    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
-});
-
-const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-    maxZoom: 20,
-    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
-});
-
-const googleTerrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
-    maxZoom: 20,
-    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
-});
-
-const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap &copy; CARTO | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
-});
-
-googleHybrid.addTo(map);
-
-const baseMaps = {
-    "🛰️ Google Híbrido": googleHybrid,
-    "🗺️ Google Calles": googleStreets,
-    "⛰️ Google Relieve": googleTerrain,
-    "🌑 Modo Oscuro Ejecutivo": cartoDark
+const CAPAS_BASE = {
+    tenue: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        attribution: '&copy; CARTO &copy; OpenStreetMap | Datos Abiertos: PROINVERSIÓN / MEF'
+    }),
+    rutas: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps (Rutas) | Datos Abiertos: PROINVERSIÓN / MEF'
+    }),
+    satelite: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps (Satelital) | Datos Abiertos: PROINVERSIÓN / MEF'
+    })
 };
-L.control.layers(baseMaps, null, { position: 'bottomleft' }).addTo(map);
+
+let capaActiva = CAPAS_BASE.tenue.addTo(map);
+
+// Función global para el conmutador flotante de mapa base
+window.cambiarMapaBase = function(tipo, btnElement) {
+    if (!CAPAS_BASE[tipo]) return;
+    map.removeLayer(capaActiva);
+    capaActiva = CAPAS_BASE[tipo].addTo(map);
+
+    // Mantener la coropleta encima del mapa base pero debajo de los pines
+    if (geojsonLayer) geojsonLayer.bringToFront();
+    if (markersLayer) markersLayer.bringToFront();
+
+    document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+    if (btnElement) btnElement.classList.add('active');
+};
 
 // Mapeo automático de Departamento -> Macroregión
 const DEP_TO_MACROREGION = {
@@ -63,12 +64,11 @@ function obtenerNombreDepartamento(props) {
     return null;
 }
 
-// Escala de color coroplética según Tope CIPRL disponible (MEF)
 function getColorTopeCIPRL(topeM) {
-    return topeM >= 1000 ? '#059669' : // > S/ 1,000 M (Esmeralda intenso)
-           topeM >= 700  ? '#10b981' : // S/ 700 - 999 M (Verde esmeralda)
-           topeM >= 450  ? '#34d399' : // S/ 450 - 699 M (Verde medio)
-                           '#6ee7b7';  // < S/ 450 M (Verde claro)
+    return topeM >= 1000 ? '#059669' :
+           topeM >= 700  ? '#10b981' :
+           topeM >= 450  ? '#34d399' :
+                           '#6ee7b7';
 }
 
 // 2. CARGAR CAPA GEOJSON CON COROPLETA DE TOPES CIPRL
@@ -88,10 +88,7 @@ async function cargarCapaDepartamentos() {
         } catch (e) {}
     }
 
-    if (!data) {
-        console.warn('No se encontró archivo GeoJSON de departamentos.');
-        return;
-    }
+    if (!data) return;
 
     const departamentosVistos = new Set();
     const featuresUnicos = (data.features || []).filter((feature) => {
@@ -109,11 +106,11 @@ async function cargarCapaDepartamentos() {
             const tope = infoCiprl ? infoCiprl.topeM : 300;
 
             return {
-                color: '#ecfdf5',
+                color: '#1e293b',
                 weight: 1.2,
-                opacity: 0.85,
+                opacity: 0.9,
                 fillColor: getColorTopeCIPRL(tope),
-                fillOpacity: 0.26
+                fillOpacity: 0.32
             };
         },
         onEachFeature: function (feature, layer) {
@@ -122,7 +119,7 @@ async function cargarCapaDepartamentos() {
 
             const titulo = nombreDep ? `🇵🇪 DEPARTAMENTO DE ${nombreDep}` : '🇵🇪 DEPARTAMENTO DEL PERÚ';
             const detalleTope = infoCiprl
-                ? `<br><span style="color:#059669;font-weight:700;">Tope CIPRL Ref.: S/ ${infoCiprl.topeM.toLocaleString('es-PE')} M</span> • Avance: ${infoCiprl.ejecutadoPct}%`
+                ? `<br><span style="color:#059669;font-weight:700;">Tope CIPRL Ref.: S/ ${infoCiprl.topeM.toLocaleString('es-PE')} M</span> • Uso: ${infoCiprl.ejecutadoPct}%`
                 : '';
 
             layer.bindTooltip(`<strong>${titulo}</strong>${detalleTope}<br><small>Clic para acercar y filtrar cartera</small>`, {
@@ -131,11 +128,7 @@ async function cargarCapaDepartamentos() {
 
             layer.on({
                 mouseover: (e) => {
-                    e.target.setStyle({
-                        weight: 3,
-                        color: '#38bdf8',
-                        fillOpacity: 0.45
-                    });
+                    e.target.setStyle({ weight: 2.8, color: '#38bdf8', fillOpacity: 0.55 });
                 },
                 mouseout: (e) => {
                     geojsonLayer.resetStyle(e.target);
@@ -155,7 +148,6 @@ async function cargarCapaDepartamentos() {
     agregarLeyendaCoropleta();
 }
 
-// Leyenda flotante de Topes CIPRL (MEF) sobre el mapa
 function agregarLeyendaCoropleta() {
     const legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
@@ -204,7 +196,7 @@ function actualizarObservatorio() {
 
     const sumaMonto = proyectosFiltrados.reduce((acc, item) => acc + item.montoMillones, 0);
     document.getElementById('kpiMontoTotal').textContent = `S/ ${sumaMonto.toLocaleString('es-PE', { maximumFractionDigits: 1 })} M`;
-    document.getElementById('kpiProyectosCount').textContent = `${proyectosFiltrados.length} proyectos en vista`;
+    document.getElementById('kpiProyectosCount').textContent = `${proyectosFiltrados.length} proyectos activos`;
 
     markersLayer.clearLayers();
     const listContainer = document.getElementById('projectListContainer');
@@ -283,6 +275,23 @@ function seleccionarProyecto(proj) {
     document.getElementById('spMonto').textContent = `S/ ${proj.montoMillones} M`;
     document.getElementById('spRegion').textContent = proj.region;
     document.getElementById('spCui').textContent = proj.cui;
+
+    // Modelo predictivo PMO: estimación de certificados trimestrales y riesgo
+    const forecastBox = document.getElementById('pmoForecastBox');
+    const trimestresEst = proj.montoMillones > 300 ? 8 : proj.montoMillones > 120 ? 5 : 3;
+    const cuotaTrimestral = (proj.montoMillones / trimestresEst).toFixed(1);
+    const riesgo = proj.estado.includes('Adjudicado')
+        ? '🟢 Bajo (En control de valorizaciones)'
+        : proj.estado.includes('Convocatoria')
+        ? '🟠 Medio (Validar absolución de consultas)'
+        : '🟡 Moderado-Alto (Saneamiento e Informe CGR)';
+
+    forecastBox.style.display = 'block';
+    forecastBox.innerHTML = `
+        <strong>📊 Analítica PMO & Flujo CIPRL/CIPGN:</strong><br>
+        • <strong>Emisión Est.:</strong> ~S/ ${cuotaTrimestral} M / trimestre (${trimestresEst} hitos).<br>
+        • <strong>Semáforo de Riesgo:</strong> ${riesgo}
+    `;
 }
 
 // 5. BOTÓN DE CURIOSIDAD: "EXPLORAR OPORTUNIDAD"
@@ -308,23 +317,23 @@ window.calcularRutaOxI = function() {
     if (madurez === 'IDEA') {
         resumen = `
             <strong>⏳ Horizonte Estimado: 9 a 14 meses hasta inicio de obra</strong><br>
-            • Priorización en Consejo Regional/Concejo y Comité Especial (25–40 días hábiles).<br>
+            • Priorización en Consejo/Concejo y Comité Especial (25–40 días hábiles).<br>
             • Informe Previo de Contraloría General (hasta 10 días hábiles).<br>
-            • Proceso de selección, convenio y elaboración de Expediente Técnico.<br>
-            <em>Instrumento de pago:</em> ${cert}.
+            • Adjudicación, convenio y elaboración de Expediente Técnico.<br>
+            <em>Instrumento de reconocimiento:</em> ${cert}.
         `;
     } else if (madurez === 'ACTOS') {
         resumen = `
             <strong>⏳ Horizonte Estimado: 4 a 7 meses hasta inicio de obra</strong><br>
-            • Convocatoria pública y adjudicación de Empresa Privada Financista (30–45 días hábiles).<br>
+            • Convocatoria pública y buena pro a Empresa Financista (30–45 días hábiles).<br>
             • Suscripción de Convenio de Inversión y contratación de Supervisión.<br>
-            <em>Punto crítico:</em> Verificar saneamiento físico-legal del terreno antes de firma.
+            <em>Control PMBOK:</em> Verificar saneamiento físico-legal en línea base.
         `;
     } else {
         resumen = `
             <strong>🚀 Horizonte Estimado: 60 a 90 días hasta inicio de obra</strong><br>
-            • Expediente Técnico ya aprobado en Banco de Inversiones (Invierte.pe).<br>
-            • Selección directa de financista/ejecutor y emisión trimestral de ${cert} por avance de obra.
+            • Expediente Técnico viable y aprobado en Invierte.pe.<br>
+            • Selección directa de ejecutor y emisión trimestral de ${cert} por avance físico.
         `;
     }
     box.innerHTML = resumen;
