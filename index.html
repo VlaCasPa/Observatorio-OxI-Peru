@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Observatorio Nacional OxI Perú | Inteligencia Territorial e Inversión</title>
+    <title>Observatorio Nacional OxI Perú | Inteligencia Territorial & PMO</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -13,38 +13,48 @@
     <!-- MAPA A PANTALLA COMPLETA -->
     <div id="map"></div>
 
+    <!-- CONMUTADOR RÁPIDO DE MAPA BASE (TENUE / RUTAS / SATÉLITE) -->
+    <div class="basemap-switcher" id="basemapSwitcher">
+        <button class="bm-btn active" data-layer="tenue" onclick="cambiarMapaBase('tenue', this)">🌑 Mapa Tenue</button>
+        <button class="bm-btn" data-layer="rutas" onclick="cambiarMapaBase('rutas', this)">🗺️ Rutas</button>
+        <button class="bm-btn" data-layer="satelite" onclick="cambiarMapaBase('satelite', this)">🛰️ Satelital</button>
+    </div>
+
     <!-- BARRA SUPERIOR FLOTANTE (IDENTIDAD + KPIs EN VIVO) -->
     <header class="top-hud">
         <div class="brand-box">
-            <div class="brand-badge">RADAR DE INVERSIÓN • PERÚ</div>
-            <h1>Observatorio Nacional <span>Obras por Impuestos (OxI)</span></h1>
-            <p class="brand-sub">Por <strong>Vladimir Casas</strong> • Analítica Geoespacial & Gestión de Infraestructura</p>
+            <div class="brand-badge">WAR ROOM PMO • OBRAS POR IMPUESTOS</div>
+            <h1>Observatorio Nacional <span>OxI Perú</span></h1>
+            <p class="brand-sub">Por <strong>Vladimir Casas</strong> • Control de Proyectos, WebGIS & Analítica ConTech</p>
         </div>
 
         <div class="kpi-strip">
             <div class="kpi-card">
-                <span class="kpi-label">CARTERA ANALIZADA</span>
+                <span class="kpi-label">CARTERA EN VISTA</span>
                 <strong class="kpi-value" id="kpiMontoTotal">S/ 0 M</strong>
-                <span class="kpi-foot" id="kpiProyectosCount">0 proyectos visibles</span>
+                <span class="kpi-foot" id="kpiProyectosCount">0 proyectos activos</span>
             </div>
             <div class="kpi-card accent">
                 <span class="kpi-label">RÉCORD NACIONAL OXI</span>
                 <strong class="kpi-value">S/ 10,800+ M</strong>
-                <span class="kpi-foot">Adjudicación acumulada (PROINVERSIÓN)</span>
+                <span class="kpi-foot">Adjudicado (PROINVERSIÓN)</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">IMPACTO DEL PORTAL</span>
                 <strong class="kpi-value" id="visitCounterText">👁️ 1</strong>
-                <span class="kpi-foot">Acceso libre • Datos abiertos</span>
+                <span class="kpi-foot">Acceso abierto • Datos MEF</span>
             </div>
         </div>
 
         <div class="top-actions">
-            <button class="btn-radar" id="btnExplorarOportunidad" title="Saltar a un proyecto estratégico">
+            <button class="btn-radar" id="btnExplorarOportunidad" title="Vuelo guiado por proyectos estratégicos">
                 🎯 Explorar Oportunidad
             </button>
+            <button class="btn-glass" onclick="abrirModal('modalGuiaOxI')">
+                🎓 Guía OxI
+            </button>
             <button class="btn-glass" onclick="abrirModal('modalFuentes')">
-                🏛️ Fuentes Oficiales
+                🏛️ Fuentes
             </button>
             <button class="btn-glass" onclick="abrirModal('modalContacto')">
                 ✉️ Contactar
@@ -55,7 +65,7 @@
     <!-- PANEL FLOTANTE IZQUIERDO: FILTROS Y RADAR SECTORIAL -->
     <aside class="floating-panel left-panel" id="leftPanel">
         <div class="panel-header">
-            <h2>🔎 Radar de Licitaciones y Brechas</h2>
+            <h2>🔎 Radar de Portafolio y Brechas</h2>
             <button class="btn-collapse" onclick="togglePanel('leftPanel')">—</button>
         </div>
 
@@ -64,7 +74,7 @@
                 <label>Macroregión del Perú</label>
                 <select id="filterMacroregion">
                     <option value="TODAS">🇵🇪 Todo el Perú (25 Regiones)</option>
-                    <option value="NORTE">Macroregión Norte (Piura, Lambayeque, La Libertad, Áncash, Cajamarca)</option>
+                    <option value="NORTE">Macroregión Norte (Piura, Lambayeque, La Libertad, Áncash, Cajamarca, Tumbes)</option>
                     <option value="CENTRO">Macroregión Centro (Junín, Huánuco, Pasco, Huancavelica, Ica, Ayacucho)</option>
                     <option value="SUR">Macroregión Sur (Arequipa, Cusco, Moquegua, Tacna, Puno, Apurímac)</option>
                     <option value="ORIENTE">Macroregión Oriente (Loreto, San Martín, Ucayali, Amazonas, Madre de Dios)</option>
@@ -77,42 +87,42 @@
                 <div class="sector-pills" id="sectorPills">
                     <button class="pill active" data-sector="TODOS">Todos</button>
                     <button class="pill" data-sector="Transportes">🛣️ Vial</button>
-                    <button class="pill" data-sector="Saneamiento">💧 Agua/Saneamiento</button>
+                    <button class="pill" data-sector="Saneamiento">💧 Saneamiento</button>
                     <button class="pill" data-sector="Salud">🏥 Salud</button>
                     <button class="pill" data-sector="Educación">🎓 Educación</button>
-                    <button class="pill" data-sector="Energía">⚡ Energía/Seguridad</button>
+                    <button class="pill" data-sector="Energía">⚡ Energía</button>
                 </div>
             </div>
 
             <div class="filter-group">
-                <label>Estado en el Ciclo de Inversión</label>
+                <label>Fase del Ciclo de Inversión (PMBOK / Invierte.pe)</label>
                 <select id="filterEstado">
-                    <option value="TODOS">Todos los estados</option>
-                    <option value="Priorizado / Actos Previos">🟡 Priorizado / Actos Previos</option>
-                    <option value="En Convocatoria">🟠 En Proceso de Selección</option>
-                    <option value="Adjudicado / Ejecución">🟢 Adjudicado / En Ejecución</option>
+                    <option value="TODOS">Todas las fases</option>
+                    <option value="Priorizado / Actos Previos">🟡 Iniciación / Actos Previos</option>
+                    <option value="En Convocatoria">🟠 Adquisiciones / Selección</option>
+                    <option value="Adjudicado / Ejecución">🟢 Ejecución y Control</option>
                 </select>
             </div>
 
             <!-- MINI GRÁFICO DE BARRAS DINÁMICO POR SECTOR -->
             <div class="chart-box">
-                <div class="chart-title">Distribución de Inversión Filtrada</div>
+                <div class="chart-title">Distribución de Capital por Sector</div>
                 <div id="sectorBarsContainer" class="bars-container"></div>
             </div>
 
             <!-- LISTA COMPACTA DE PROYECTOS -->
             <div class="list-header">
-                <span>Cartera Seleccionada</span>
-                <small>Clic para volar al proyecto</small>
+                <span>Cartera Filtrada</span>
+                <small>Clic para analizar en PMO</small>
             </div>
             <div id="projectListContainer" class="project-list"></div>
         </div>
     </aside>
 
-    <!-- PANEL FLOTANTE DERECHO: FICHA TÉCNICA + SIMULADOR LEY 29230 -->
+    <!-- PANEL FLOTANTE DERECHO: CONTROL PMO + SIMULADOR LEY 29230 -->
     <aside class="floating-panel right-panel" id="rightPanel">
         <div class="panel-header">
-            <h2>⚙️ Ingeniería & Ruta Crítica OxI</h2>
+            <h2>⚙️ Control PMO & Ruta Crítica OxI</h2>
             <button class="btn-collapse" onclick="togglePanel('rightPanel')">—</button>
         </div>
 
@@ -120,8 +130,8 @@
             <!-- TARJETA DE PROYECTO SELECCIONADO -->
             <div class="selected-project-card" id="selectedProjectCard">
                 <div class="sp-tag" id="spSectorTag">SELECCIONA UN NODO EN EL MAPA</div>
-                <h3 id="spTitle">Haz clic en cualquier marcador o usa "Explorar Oportunidad"</h3>
-                <p class="sp-entity" id="spEntity">Visualiza CUI, entidad titular, monto referencial y ruta crítica de ejecución.</p>
+                <h3 id="spTitle">Haz clic en un marcador o usa "Explorar Oportunidad"</h3>
+                <p class="sp-entity" id="spEntity">Analiza CUI, entidad titular, riesgo de ruta crítica y proyección de certificados CIPRL/CIPGN.</p>
                 <div class="sp-metrics">
                     <div>
                         <span>Inversión Est.</span>
@@ -136,28 +146,30 @@
                         <strong id="spCui">—</strong>
                     </div>
                 </div>
+                <!-- INDICADOR PREDICTIVO PMO -->
+                <div class="pmo-forecast" id="pmoForecastBox" style="display:none;"></div>
             </div>
 
             <!-- SIMULADOR INTERACTIVO LEY N° 29230 -->
             <div class="simulator-box">
                 <div class="sim-header">
-                    <h3>⏱️ Simulador de Plazos (Ley N.° 29230)</h3>
-                    <span class="sim-badge">Reglamento OxI</span>
+                    <h3>⏱️ Simulador Ruta Crítica (Ley 29230)</h3>
+                    <span class="sim-badge">PMO / CGR</span>
                 </div>
-                <p class="sim-desc">Estima el horizonte de maduración hasta inicio de obra según el punto de partida:</p>
+                <p class="sim-desc">Modela el horizonte hasta inicio de obra y emisión de certificados:</p>
 
                 <label>Nivel de Entidad Pública</label>
                 <select id="simEntidad" onchange="calcularRutaOxI()">
-                    <option value="GORE">Gobierno Regional (CIPRL)</option>
+                    <option value="GORE">Gobierno Regional (Certificado CIPRL)</option>
                     <option value="MUNI">Municipalidad Provincial / Distrital (CIPRL)</option>
                     <option value="GN">Ministerio / Gobierno Nacional (CIPGN)</option>
                 </select>
 
-                <label>Madurez Técnica Actual</label>
+                <label>Madurez Técnica del Expediente</label>
                 <select id="simMadurez" onchange="calcularRutaOxI()">
-                    <option value="IDEA">1. Idea / Preinversión (Perfil Viable)</option>
-                    <option value="ACTOS">2. Actos Previos + Informe Previo Contraloría</option>
-                    <option value="EXP">3. Expediente Técnico Aprobado (Listo a Obra)</option>
+                    <option value="IDEA">1. Perfil Viable (Requiere Exp. Técnico)</option>
+                    <option value="ACTOS">2. Actos Previos + Informe Previo CGR</option>
+                    <option value="EXP">3. Expediente Técnico Aprobado (Fast-Track)</option>
                 </select>
 
                 <div class="sim-result" id="simResultBox"></div>
@@ -165,7 +177,36 @@
         </div>
     </aside>
 
-    <!-- MODAL 1: FUENTES OFICIALES VERIFICADAS (CON ENLACES DIRECTOS) -->
+    <!-- MODAL 1: CÁPSULA E-LEARNING (MICROAPRENDIZAJE OXI) -->
+    <div class="modal-backdrop" id="modalGuiaOxI">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3>🎓 Micro-Guía Ejecutiva: ¿Cómo funciona Obras por Impuestos (OxI)?</h3>
+                <button class="modal-close" onclick="cerrarModal('modalGuiaOxI')">✕</button>
+            </div>
+            <div class="modal-content">
+                <p class="modal-intro">
+                    Mecanismo regulado por la <strong>Ley N.° 29230</strong> que permite a la empresa privada financiar y ejecutar proyectos públicos priorizados, recuperando la inversión mediante certificados tributarios contra el Impuesto a la Renta.
+                </p>
+                <div class="elearning-grid">
+                    <div class="el-card">
+                        <strong>1. CIPRL vs. CIPGN</strong>
+                        <p><strong>CIPRL:</strong> Certificados emitidos por el MEF con cargo a recursos de Gobiernos Regionales y Locales.<br><strong>CIPGN:</strong> Certificados respaldados por presupuesto de Ministerios (Gobierno Nacional).</p>
+                    </div>
+                    <div class="el-card">
+                        <strong>2. Informe Previo (Contraloría)</strong>
+                        <p>Hito crítico de control gubernamental (plazo legal de 10 días hábiles) previo a la convocatoria para validar capacidad presupuestal y estructura financiera.</p>
+                    </div>
+                    <div class="el-card">
+                        <strong>3. Valor Ganado y Reconocimiento</strong>
+                        <p>Los certificados se emiten trimestralmente contra valorizaciones de avance físico aprobadas por la supervisión y conformidad de calidad de la entidad.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: FUENTES OFICIALES VERIFICADAS -->
     <div class="modal-backdrop" id="modalFuentes">
         <div class="modal-card">
             <div class="modal-head">
@@ -187,17 +228,17 @@
                     <tbody>
                         <tr>
                             <td><strong>PROINVERSIÓN</strong></td>
-                            <td>Cartera de Proyectos Obras por Impuestos (OxI) y Reportes Estadísticos Nacionales</td>
+                            <td>Cartera de Proyectos Obras por Impuestos (OxI) y Reportes Estadísticos</td>
                             <td><a href="https://www.investinperu.pe/es/invertir/obras-por-impuestos" target="_blank" rel="noopener noreferrer">Portal OxI PROINVERSIÓN ↗</a></td>
                         </tr>
                         <tr>
                             <td><strong>MEF — Invierte.pe</strong></td>
-                            <td>Topes Máximos de Capacidad Anual (CIPRL / CIPGN) y Banco de Inversiones (CUI)</td>
+                            <td>Topes Máximos de Capacidad Anual (CIPRL / CIPGN) y Banco de Inversiones</td>
                             <td><a href="https://www.mef.gob.pe/es/?option=com_content&language=es-ES&Itemid=102203&view=article&id=6395" target="_blank" rel="noopener noreferrer">Normativa y Topes MEF ↗</a></td>
                         </tr>
                         <tr>
                             <td><strong>MEF — Consulta Amigable</strong></td>
-                            <td>Seguimiento de Ejecución Presupuestal y Certificados CIPRL Emitidos</td>
+                            <td>Seguimiento de Ejecución Presupuestal y Certificados CIPRL</td>
                             <td><a href="https://apps5.mineco.gob.pe/bingos/seguimiento_pi/Navegador/default.aspx" target="_blank" rel="noopener noreferrer">Consulta Inversiones MEF ↗</a></td>
                         </tr>
                         <tr>
@@ -216,7 +257,7 @@
         </div>
     </div>
 
-    <!-- MODAL 2: CONTACTO DIRECTO (ÚNICO LUGAR DONDE SE PIDE CORREO) -->
+    <!-- MODAL 3: CONTACTO DIRECTO -->
     <div class="modal-backdrop" id="modalContacto">
         <div class="modal-card modal-sm">
             <div class="modal-head">
@@ -225,25 +266,21 @@
             </div>
             <div class="modal-content">
                 <p class="modal-intro">
-                    ¿Deseas intercambiar ideas sobre WebGIS, analítica de portafolios de inversión o sugerir un proyecto para el radar? Déjame tu mensaje directo:
+                    ¿Deseas intercambiar ideas sobre WebGIS, analítica de portafolios PMO o sugerir un proyecto para el radar? Déjame tu mensaje directo:
                 </p>
                 <div class="form-stack">
                     <label>Tu Nombre o Empresa *</label>
                     <input type="text" id="contactName" placeholder="Ej. Ing. Carlos Mendoza / Constructora XYZ">
-
                     <label>Tu Correo Electrónico *</label>
                     <input type="email" id="contactEmail" placeholder="nombre@empresa.com">
-
                     <label>Motivo</label>
                     <select id="contactTopic">
                         <option value="Networking / ConTech">Networking / Implementación WebGIS</option>
                         <option value="Sugerir Proyecto OxI">Sugerir proyecto o región para el mapa</option>
-                        <option value="Consultoría / Oportunidad">Oportunidad profesional / Consultoría</option>
+                        <option value="Consultoría / PMO">Consultoría / Control de Proyectos</option>
                     </select>
-
                     <label>Mensaje *</label>
                     <textarea id="contactMsg" rows="3" placeholder="Escribe aquí tu consulta o comentario..."></textarea>
-
                     <button class="btn-submit" id="btnSendContact" onclick="enviarMensajeContacto()">Enviar Mensaje Directo</button>
                     <div id="contactFeedback" class="feedback-msg"></div>
                 </div>
