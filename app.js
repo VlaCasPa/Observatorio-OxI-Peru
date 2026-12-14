@@ -1,6 +1,6 @@
 // ============================================================================
 // OBSERVATORIO NACIONAL OBRAS POR IMPUESTOS (OxI) — PERÚ
-// Arquitectura WebGIS Abierta con Capas Google Maps + GeoJSON Departamental
+// Arquitectura WebGIS Abierta: Google Maps + Coropleta CIPRL + 25 Regiones
 // ============================================================================
 
 // 1. INICIALIZAR MAPA BASE CON CAPAS DE GOOGLE MAPS
@@ -27,10 +27,8 @@ const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x
     attribution: '&copy; OpenStreetMap &copy; CARTO | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
 });
 
-// Capa activa por defecto
 googleHybrid.addTo(map);
 
-// Selector de capas base en la esquina inferior izquierda
 const baseMaps = {
     "🛰️ Google Híbrido": googleHybrid,
     "🗺️ Google Calles": googleStreets,
@@ -39,7 +37,7 @@ const baseMaps = {
 };
 L.control.layers(baseMaps, null, { position: 'bottomleft' }).addTo(map);
 
-// Mapeo automático de Departamento -> Macroregión del selector
+// Mapeo automático de Departamento -> Macroregión
 const DEP_TO_MACROREGION = {
     "TUMBES": "NORTE", "PIURA": "NORTE", "LAMBAYEQUE": "NORTE", "LA LIBERTAD": "NORTE", "ANCASH": "NORTE", "ÁNCASH": "NORTE", "CAJAMARCA": "NORTE",
     "JUNIN": "CENTRO", "JUNÍN": "CENTRO", "HUANUCO": "CENTRO", "HUÁNUCO": "CENTRO", "PASCO": "CENTRO", "HUANCAVELICA": "CENTRO", "ICA": "CENTRO", "AYACUCHO": "CENTRO",
@@ -48,7 +46,6 @@ const DEP_TO_MACROREGION = {
     "LIMA": "LIMA", "CALLAO": "LIMA"
 };
 
-// Helper inteligente para extraer el nombre del departamento sin importar el nombre de columna
 function obtenerNombreDepartamento(props) {
     if (!props) return null;
     const candidatos = ['DEPARTAMENTO', 'departamento', 'Departamento', 'NOMBDEP', 'nombdep', 'NAME_1', 'NAME', 'name', 'NOMBRE', 'nombre'];
@@ -57,7 +54,6 @@ function obtenerNombreDepartamento(props) {
             return props[key].trim().toUpperCase();
         }
     }
-    // Búsqueda de respaldo en cualquier propiedad de texto que coincida con un departamento del Perú
     for (const val of Object.values(props)) {
         if (typeof val === 'string') {
             const limpio = val.trim().toUpperCase();
@@ -67,11 +63,18 @@ function obtenerNombreDepartamento(props) {
     return null;
 }
 
-// 2. CARGAR CAPA GEOJSON DE DEPARTAMENTOS DEL PERÚ
+// Escala de color coroplética según Tope CIPRL disponible (MEF)
+function getColorTopeCIPRL(topeM) {
+    return topeM >= 1000 ? '#059669' : // > S/ 1,000 M (Esmeralda intenso)
+           topeM >= 700  ? '#10b981' : // S/ 700 - 999 M (Verde esmeralda)
+           topeM >= 450  ? '#34d399' : // S/ 450 - 699 M (Verde medio)
+                           '#6ee7b7';  // < S/ 450 M (Verde claro)
+}
+
+// 2. CARGAR CAPA GEOJSON CON COROPLETA DE TOPES CIPRL
 let geojsonLayer;
 
 async function cargarCapaDepartamentos() {
-    // Intenta cargar primero el archivo simplificado o el nombre alternativo en el repo
     const rutasPosibles = ['peru_departamentos.geojson', 'departamentos_peru.geojson'];
     let data = null;
 
@@ -80,49 +83,49 @@ async function cargarCapaDepartamentos() {
             const res = await fetch(ruta);
             if (res.ok) {
                 data = await res.json();
-                console.info(`GeoJSON cargado correctamente desde: ${ruta}`);
                 break;
             }
-        } catch (e) {
-            // Continúa con la siguiente ruta
-        }
+        } catch (e) {}
     }
 
     if (!data) {
-        console.warn('No se encontró ningún archivo GeoJSON de departamentos en la raíz.');
+        console.warn('No se encontró archivo GeoJSON de departamentos.');
         return;
     }
 
-    // Deduplicar departamentos repetidos para evitar polígonos superpuestos
     const departamentosVistos = new Set();
-    const featuresUnicos = (data.features || []).filter((feature, idx) => {
+    const featuresUnicos = (data.features || []).filter((feature) => {
         const dep = obtenerNombreDepartamento(feature.properties);
-        if (!dep) return true; // Si no tiene atributo, lo conserva para no dejar huecos
+        if (!dep) return true;
         if (departamentosVistos.has(dep)) return false;
         departamentosVistos.add(dep);
         return true;
     });
 
-    const geojsonLimpio = {
-        type: "FeatureCollection",
-        features: featuresUnicos
-    };
+    geojsonLayer = L.geoJSON({ type: "FeatureCollection", features: featuresUnicos }, {
+        style: function (feature) {
+            const dep = obtenerNombreDepartamento(feature.properties);
+            const infoCiprl = (typeof TOPES_CIPRL_REGIONES !== 'undefined' && dep) ? TOPES_CIPRL_REGIONES[dep] : null;
+            const tope = infoCiprl ? infoCiprl.topeM : 300;
 
-    geojsonLayer = L.geoJSON(geojsonLimpio, {
-        style: function () {
             return {
-                color: '#10b981',       // Borde verde esmeralda
-                weight: 1.6,
-                opacity: 0.9,
-                fillColor: '#0f172a',   // Relleno oscuro translúcido
-                fillOpacity: 0.18
+                color: '#ecfdf5',
+                weight: 1.2,
+                opacity: 0.85,
+                fillColor: getColorTopeCIPRL(tope),
+                fillOpacity: 0.26
             };
         },
         onEachFeature: function (feature, layer) {
             const nombreDep = obtenerNombreDepartamento(feature.properties);
-            const etiquetaTitulo = nombreDep ? `🇵🇪 DEPARTAMENTO DE ${nombreDep}` : '🇵🇪 DEPARTAMENTO DEL PERÚ';
+            const infoCiprl = (typeof TOPES_CIPRL_REGIONES !== 'undefined' && nombreDep) ? TOPES_CIPRL_REGIONES[nombreDep] : null;
 
-            layer.bindTooltip(`<strong>${etiquetaTitulo}</strong><br><small>Clic para acercar y filtrar cartera</small>`, {
+            const titulo = nombreDep ? `🇵🇪 DEPARTAMENTO DE ${nombreDep}` : '🇵🇪 DEPARTAMENTO DEL PERÚ';
+            const detalleTope = infoCiprl
+                ? `<br><span style="color:#059669;font-weight:700;">Tope CIPRL Ref.: S/ ${infoCiprl.topeM.toLocaleString('es-PE')} M</span> • Avance: ${infoCiprl.ejecutadoPct}%`
+                : '';
+
+            layer.bindTooltip(`<strong>${titulo}</strong>${detalleTope}<br><small>Clic para acercar y filtrar cartera</small>`, {
                 sticky: true
             });
 
@@ -131,7 +134,7 @@ async function cargarCapaDepartamentos() {
                     e.target.setStyle({
                         weight: 3,
                         color: '#38bdf8',
-                        fillOpacity: 0.35
+                        fillOpacity: 0.45
                     });
                 },
                 mouseout: (e) => {
@@ -149,6 +152,25 @@ async function cargarCapaDepartamentos() {
     }).addTo(map);
 
     geojsonLayer.bringToBack();
+    agregarLeyendaCoropleta();
+}
+
+// Leyenda flotante de Topes CIPRL (MEF) sobre el mapa
+function agregarLeyendaCoropleta() {
+    const legend = L.control({ position: 'bottomleft' });
+    legend.onAdd = function () {
+        const div = L.DomUtil.create('div', 'ciprl-legend');
+        div.style.cssText = 'background:rgba(15,23,42,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.25);border-radius:10px;padding:8px 11px;color:#f8fafc;font-size:11px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,0.4);';
+        div.innerHTML = `
+            <div style="font-weight:800;color:#38bdf8;margin-bottom:4px;font-size:10px;letter-spacing:0.04em;">TOPE CIPRL REGIONAL (MEF)</div>
+            <div><span style="display:inline-block;width:10px;height:10px;background:#059669;border-radius:2px;margin-right:6px;"></span>&ge; S/ 1,000 M</div>
+            <div><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:2px;margin-right:6px;"></span>S/ 700 – 999 M</div>
+            <div><span style="display:inline-block;width:10px;height:10px;background:#34d399;border-radius:2px;margin-right:6px;"></span>S/ 450 – 699 M</div>
+            <div><span style="display:inline-block;width:10px;height:10px;background:#6ee7b7;border-radius:2px;margin-right:6px;"></span>&lt; S/ 450 M</div>
+        `;
+        return div;
+    };
+    legend.addTo(map);
 }
 
 cargarCapaDepartamentos();
@@ -254,7 +276,10 @@ function renderizarGraficoSectores(lista) {
 function seleccionarProyecto(proj) {
     document.getElementById('spSectorTag').textContent = `${proj.sector.toUpperCase()} • ${proj.estado.toUpperCase()}`;
     document.getElementById('spTitle').textContent = proj.titulo;
-    document.getElementById('spEntity').textContent = `${proj.entidad} — ${proj.detalle}`;
+    document.getElementById('spEntity').innerHTML = `
+        ${proj.entidad} — ${proj.detalle}
+        <br><a href="https://ofi5.mef.gob.pe/invierte/consultapublica/consultainversiones.aspx" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#38bdf8;font-weight:700;text-decoration:none;font-size:11px;">🔎 Verificar CUI ${proj.cui} en Invierte.pe (MEF) ↗</a>
+    `;
     document.getElementById('spMonto').textContent = `S/ ${proj.montoMillones} M`;
     document.getElementById('spRegion').textContent = proj.region;
     document.getElementById('spCui').textContent = proj.cui;
