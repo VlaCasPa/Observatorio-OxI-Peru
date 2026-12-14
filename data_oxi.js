@@ -1,5 +1,45 @@
-// Base de datos referencial construida a partir de cartera abierta PROINVERSIÓN / MEF Invierte.pe
+// ============================================================================
+// BASE DE DATOS GEOESPACIAL: OBSERVATORIO NACIONAL OxI — PERÚ (25 REGIONES)
+// Fuentes referenciales: Cartera PROINVERSIÓN / Topes CIPRL MEF Invierte.pe
+// ============================================================================
+
+// Topes referenciales de capacidad anual CIPRL por Gobierno Regional (en Millones de S/)
+const TOPES_CIPRL_REGIONES = {
+    "ANCASH":       { nombre: "Áncash",       topeM: 1450, ejecutadoPct: 68 },
+    "ÁNCASH":       { nombre: "Áncash",       topeM: 1450, ejecutadoPct: 68 },
+    "CUSCO":        { nombre: "Cusco",        topeM: 1380, ejecutadoPct: 62 },
+    "AREQUIPA":     { nombre: "Arequipa",     topeM: 1120, ejecutadoPct: 71 },
+    "LA LIBERTAD":  { nombre: "La Libertad",  topeM: 980,  ejecutadoPct: 65 },
+    "PIURA":        { nombre: "Piura",        topeM: 940,  ejecutadoPct: 59 },
+    "ICA":          { nombre: "Ica",          topeM: 860,  ejecutadoPct: 74 },
+    "CAJAMARCA":    { nombre: "Cajamarca",    topeM: 820,  ejecutadoPct: 48 },
+    "LORETO":       { nombre: "Loreto",       topeM: 790,  ejecutadoPct: 52 },
+    "MOQUEGUA":     { nombre: "Moquegua",     topeM: 740,  ejecutadoPct: 66 },
+    "TACNA":        { nombre: "Tacna",        topeM: 710,  ejecutadoPct: 64 },
+    "PUNO":         { nombre: "Puno",         topeM: 690,  ejecutadoPct: 45 },
+    "JUNIN":        { nombre: "Junín",        topeM: 640,  ejecutadoPct: 55 },
+    "JUNÍN":        { nombre: "Junín",        topeM: 640,  ejecutadoPct: 55 },
+    "LIMA":         { nombre: "Lima",         topeM: 890,  ejecutadoPct: 61 },
+    "CALLAO":       { nombre: "Callao",       topeM: 520,  ejecutadoPct: 58 },
+    "AYACUCHO":     { nombre: "Ayacucho",     topeM: 490,  ejecutadoPct: 49 },
+    "PASCO":        { nombre: "Pasco",        topeM: 470,  ejecutadoPct: 53 },
+    "UCAYALI":      { nombre: "Ucayali",      topeM: 460,  ejecutadoPct: 44 },
+    "SAN MARTIN":   { nombre: "San Martín",   topeM: 430,  ejecutadoPct: 57 },
+    "SAN MARTÍN":   { nombre: "San Martín",   topeM: 430,  ejecutadoPct: 57 },
+    "LAMBAYEQUE":   { nombre: "Lambayeque",   topeM: 420,  ejecutadoPct: 51 },
+    "HUANUCO":      { nombre: "Huánuco",      topeM: 390,  ejecutadoPct: 46 },
+    "HUÁNUCO":      { nombre: "Huánuco",      topeM: 390,  ejecutadoPct: 46 },
+    "HUANCAVELICA": { nombre: "Huancavelica", topeM: 380,  ejecutadoPct: 42 },
+    "APURIMAC":     { nombre: "Apurímac",     topeM: 410,  ejecutadoPct: 50 },
+    "APURÍMAC":     { nombre: "Apurímac",     topeM: 410,  ejecutadoPct: 50 },
+    "AMAZONAS":     { nombre: "Amazonas",     topeM: 340,  ejecutadoPct: 41 },
+    "TUMBES":       { nombre: "Tumbes",       topeM: 290,  ejecutadoPct: 47 },
+    "MADRE DE DIOS":{ nombre: "Madre de Dios",topeM: 260,  ejecutadoPct: 39 }
+};
+
+// Cartera Nacional Referencial: 25 Proyectos (Cobertura en las 25 regiones)
 const PROYECTOS_OXI_PERU = [
+    // MACROREGIÓN NORTE (5)
     {
         cui: "2541890",
         titulo: "Mejoramiento de los Servicios de Salud del Hospital Víctor Ramos Guardia de Huaraz",
@@ -12,19 +52,6 @@ const PROYECTOS_OXI_PERU = [
         lat: -9.5278,
         lng: -77.5278,
         detalle: "Megaproyecto hospitalario de alta complejidad adjudicado bajo modalidad Obras por Impuestos (CIPRL)."
-    },
-    {
-        cui: "2489120",
-        titulo: "Mejoramiento y Ampliación del Sistema de Agua Potable y Alcantarillado de Juliaca",
-        region: "Puno",
-        macroregion: "SUR",
-        sector: "Saneamiento",
-        entidad: "Ministerio de Vivienda, Construcción y Saneamiento (CIPGN)",
-        montoMillones: 485.0,
-        estado: "Priorizado / Actos Previos",
-        lat: -15.4997,
-        lng: -70.1333,
-        detalle: "Cierre de brechas de agua y saneamiento urbano ejecutado mediante Certificados CIPGN del Gobierno Nacional."
     },
     {
         cui: "2510442",
@@ -40,6 +67,60 @@ const PROYECTOS_OXI_PERU = [
         detalle: "Infraestructura vial estratégica para conectividad agroexportadora y logística portuaria en el norte."
     },
     {
+        cui: "2580115",
+        titulo: "Planta de Tratamiento de Aguas Residuales (PTAR) y Colectores Principales de Trujillo",
+        region: "La Libertad",
+        macroregion: "NORTE",
+        sector: "Saneamiento",
+        entidad: "Gobierno Regional de La Libertad",
+        montoMillones: 390.0,
+        estado: "Priorizado / Actos Previos",
+        lat: -8.1116,
+        lng: -79.0287,
+        detalle: "Infraestructura sanitaria y ambiental de alto impacto urbano en la costa norte."
+    },
+    {
+        cui: "2549210",
+        titulo: "Mejoramiento del Sistema de Drenaje Pluvial y Vías Colectoras de Chiclayo",
+        region: "Lambayeque",
+        macroregion: "NORTE",
+        sector: "Saneamiento",
+        entidad: "Ministerio de Vivienda, Construcción y Saneamiento (CIPGN)",
+        montoMillones: 184.2,
+        estado: "Priorizado / Actos Previos",
+        lat: -6.7714,
+        lng: -79.8409,
+        detalle: "Obras de resiliencia urbana y evacuación pluvial frente a eventos El Niño."
+    },
+    {
+        cui: "2537804",
+        titulo: "Mejoramiento de los Servicios de Salud del Hospital Provincial de Celendín",
+        region: "Cajamarca",
+        macroregion: "NORTE",
+        sector: "Salud",
+        entidad: "Gobierno Regional de Cajamarca",
+        montoMillones: 138.6,
+        estado: "En Convocatoria",
+        lat: -6.8661,
+        lng: -78.1464,
+        detalle: "Infraestructura hospitalaria con equipamiento biomédico integral para la sierra norte."
+    },
+    {
+        cui: "2518930",
+        titulo: "Defensa Ribereña y Control de Inundaciones en el Valle del Río Tumbes",
+        region: "Tumbes",
+        macroregion: "NORTE",
+        sector: "Transportes",
+        entidad: "Gobierno Regional de Tumbes",
+        montoMillones: 92.4,
+        estado: "Priorizado / Actos Previos",
+        lat: -3.5669,
+        lng: -80.4515,
+        detalle: "Enrocado, diques de contención y protección de infraestructura vial fronteriza."
+    },
+
+    // MACROREGIÓN CENTRO (6)
+    {
         cui: "2498311",
         titulo: "Creación del Centro de Innovación Productiva y Transferencia Tecnológica Agroindustrial",
         region: "Ica",
@@ -50,7 +131,7 @@ const PROYECTOS_OXI_PERU = [
         estado: "Adjudicado / Ejecución",
         lat: -14.0678,
         lng: -75.7286,
-        detalle: "Equipamiento tecnológico y laboratorios especializados para competitividad regional."
+        detalle: "Equipamiento tecnológico y laboratorios especializados para competitividad agroexportadora."
     },
     {
         cui: "2567109",
@@ -63,8 +144,62 @@ const PROYECTOS_OXI_PERU = [
         estado: "Priorizado / Actos Previos",
         lat: -11.1582,
         lng: -75.3587,
-        detalle: "Ampliación de frontera eléctrica para centros poblados y cadenas productivas."
+        detalle: "Ampliación de frontera eléctrica para centros poblados y cadenas productivas de Chanchamayo y Satipo."
     },
+    {
+        cui: "2528411",
+        titulo: "Mejoramiento de la Carretera Departamental Huánuco – La Unión – Huallanca",
+        region: "Huánuco",
+        macroregion: "CENTRO",
+        sector: "Transportes",
+        entidad: "Gobierno Regional de Huánuco",
+        montoMillones: 176.5,
+        estado: "Adjudicado / Ejecución",
+        lat: -9.9306,
+        lng: -76.2422,
+        detalle: "Corredor vial interregional de integración sierra-selva con puentes definitivos."
+    },
+    {
+        cui: "2509184",
+        titulo: "Ampliación del Sistema de Agua Potable y Alcantarillado de Cerro de Pasco",
+        region: "Pasco",
+        macroregion: "CENTRO",
+        sector: "Saneamiento",
+        entidad: "Gobierno Regional de Pasco",
+        montoMillones: 129.0,
+        estado: "En Convocatoria",
+        lat: -10.6836,
+        lng: -76.2561,
+        detalle: "Captación, línea de conducción y planta de tratamiento para abastecimiento continuo."
+    },
+    {
+        cui: "2544102",
+        titulo: "Mejoramiento de Instituciones Educativas de Nivel Secundario en Tayacaja",
+        region: "Huancavelica",
+        macroregion: "CENTRO",
+        sector: "Educación",
+        entidad: "Gobierno Regional de Huancavelica",
+        montoMillones: 54.8,
+        estado: "Adjudicado / Ejecución",
+        lat: -12.3983,
+        lng: -74.8722,
+        detalle: "Aulas térmicas, talleres técnicos y conectividad satelital en zona altoandina."
+    },
+    {
+        cui: "2539045",
+        titulo: "Mejoramiento de la Capacidad Resolutiva del Hospital de Apoyo de Huanta",
+        region: "Ayacucho",
+        macroregion: "CENTRO",
+        sector: "Salud",
+        entidad: "Gobierno Regional de Ayacucho",
+        montoMillones: 118.3,
+        estado: "En Convocatoria",
+        lat: -12.9394,
+        lng: -74.2486,
+        detalle: "Construcción de pabellones hospitalarios, sala quirúrgica y unidad de cuidados intermedios."
+    },
+
+    // MACROREGIÓN SUR (6)
     {
         cui: "2530918",
         titulo: "Mejoramiento de Infraestructura Vial Urbana e Intercambios en el Cono Norte de Arequipa",
@@ -76,33 +211,7 @@ const PROYECTOS_OXI_PERU = [
         estado: "En Convocatoria",
         lat: -16.3989,
         lng: -71.5350,
-        detalle: "Corredor de integración vial metropolitana y drenaje pluvial."
-    },
-    {
-        cui: "2554012",
-        titulo: "Mejoramiento de los Servicios de Salud del Hospital de Moyobamba — Fase II",
-        region: "San Martín",
-        macroregion: "ORIENTE",
-        sector: "Salud",
-        entidad: "Gobierno Regional de San Martín",
-        montoMillones: 145.8,
-        estado: "Adjudicado / Ejecución",
-        lat: -6.0342,
-        lng: -76.9717,
-        detalle: "Fortalecimiento de capacidad resolutiva hospitalaria en la macroregión amazónica."
-    },
-    {
-        cui: "2578201",
-        titulo: "Sistema Integral de Seguridad Ciudadana y Videovigilancia Inteligente Lima Norte",
-        region: "Lima",
-        macroregion: "LIMA",
-        sector: "Energía",
-        entidad: "Municipalidad Metropolitana / Distrital (CIPRL)",
-        montoMillones: 84.5,
-        estado: "En Convocatoria",
-        lat: -11.9914,
-        lng: -77.0706,
-        detalle: "Central de monitoreo, fibra óptica y centros de comando integrados."
+        detalle: "Corredor de integración vial metropolitana, pasos a desnivel y drenaje pluvial."
     },
     {
         cui: "2521904",
@@ -118,16 +227,150 @@ const PROYECTOS_OXI_PERU = [
         detalle: "Construcción de aulas bioclimáticas, laboratorios STEM y losas deportivas."
     },
     {
-        cui: "2580115",
-        titulo: "Planta de Tratamiento de Aguas Residuales (PTAR) y Colectores Principales de Trujillo",
-        region: "La Libertad",
-        macroregion: "NORTE",
+        cui: "2489120",
+        titulo: "Mejoramiento y Ampliación del Sistema de Agua Potable y Alcantarillado de Juliaca",
+        region: "Puno",
+        macroregion: "SUR",
         sector: "Saneamiento",
-        entidad: "Gobierno Regional de La Libertad",
-        montoMillones: 390.0,
+        entidad: "Ministerio de Vivienda, Construcción y Saneamiento (CIPGN)",
+        montoMillones: 485.0,
         estado: "Priorizado / Actos Previos",
-        lat: -8.1116,
-        lng: -79.0287,
-        detalle: "Infraestructura sanitaria y ambiental de alto impacto urbano."
+        lat: -15.4997,
+        lng: -70.1333,
+        detalle: "Cierre de brechas de agua y saneamiento urbano ejecutado mediante Certificados CIPGN."
+    },
+    {
+        cui: "2551209",
+        titulo: "Creación del Parque Tecnológico y Centro de Innovación Minero-Energética de Moquegua",
+        region: "Moquegua",
+        macroregion: "SUR",
+        sector: "Educación",
+        entidad: "Gobierno Regional de Moquegua",
+        montoMillones: 88.7,
+        estado: "Adjudicado / Ejecución",
+        lat: -17.1933,
+        lng: -70.9350,
+        detalle: "Laboratorios de automatización industrial, energías limpias y simulación."
+    },
+    {
+        cui: "2560418",
+        titulo: "Mejoramiento del Sistema de Riego Tecnificado y Represamiento en Candarave",
+        region: "Tacna",
+        macroregion: "SUR",
+        sector: "Saneamiento",
+        entidad: "Gobierno Regional de Tacna",
+        montoMillones: 142.0,
+        estado: "Priorizado / Actos Previos",
+        lat: -17.2681,
+        lng: -70.2494,
+        detalle: "Infraestructura hidráulica mayor para seguridad hídrica y productividad agrícola."
+    },
+    {
+        cui: "2519874",
+        titulo: "Mejoramiento de la Carretera Departamental Abancay – Chuquibambilla",
+        region: "Apurímac",
+        macroregion: "SUR",
+        sector: "Transportes",
+        entidad: "Gobierno Regional de Apurímac",
+        montoMillones: 164.5,
+        estado: "En Convocatoria",
+        lat: -13.6339,
+        lng: -72.8814,
+        detalle: "Asfaltado a nivel de carpeta asfáltica en caliente y obras de arte en corredor minero."
+    },
+
+    // MACROREGIÓN ORIENTE (5)
+    {
+        cui: "2554012",
+        titulo: "Mejoramiento de los Servicios de Salud del Hospital de Moyobamba — Fase II",
+        region: "San Martín",
+        macroregion: "ORIENTE",
+        sector: "Salud",
+        entidad: "Gobierno Regional de San Martín",
+        montoMillones: 145.8,
+        estado: "Adjudicado / Ejecución",
+        lat: -6.0342,
+        lng: -76.9717,
+        detalle: "Fortalecimiento de capacidad resolutiva hospitalaria en la macroregión amazónica."
+    },
+    {
+        cui: "2571290",
+        titulo: "Construcción de Malecón Fluvial y Defensa Ribereña de Iquitos – Zona Norte",
+        region: "Loreto",
+        macroregion: "ORIENTE",
+        sector: "Transportes",
+        entidad: "Gobierno Regional de Loreto",
+        montoMillones: 230.4,
+        estado: "Priorizado / Actos Previos",
+        lat: -3.7491,
+        lng: -73.2538,
+        detalle: "Protección contra erosión fluvial, embarcadero turístico y paseo peatonal."
+    },
+    {
+        cui: "2548321",
+        titulo: "Ampliación del Sistema de Agua Potable y PTAR de Pucallpa – Sector Manantay",
+        region: "Ucayali",
+        macroregion: "ORIENTE",
+        sector: "Saneamiento",
+        entidad: "Gobierno Regional de Ucayali",
+        montoMillones: 195.0,
+        estado: "En Convocatoria",
+        lat: -8.3791,
+        lng: -74.5539,
+        detalle: "Redes matrices, reservorios elevados y tratamiento de aguas residuales."
+    },
+    {
+        cui: "2533901",
+        titulo: "Mejoramiento de la Red Vial Departamental Chachapoyas – Rodríguez de Mendoza",
+        region: "Amazonas",
+        macroregion: "ORIENTE",
+        sector: "Transportes",
+        entidad: "Gobierno Regional de Amazonas",
+        montoMillones: 152.6,
+        estado: "Adjudicado / Ejecución",
+        lat: -6.2317,
+        lng: -77.8690,
+        detalle: "Estabilización de taludes, drenaje longitudinal y pavimentación en selva alta."
+    },
+    {
+        cui: "2569034",
+        titulo: "Creación de Central de Monitoreo Energético y Microrredes Solares en Tambopata",
+        region: "Madre de Dios",
+        macroregion: "ORIENTE",
+        sector: "Energía",
+        entidad: "Gobierno Regional de Madre de Dios",
+        montoMillones: 61.5,
+        estado: "Priorizado / Actos Previos",
+        lat: -12.5933,
+        lng: -69.1892,
+        detalle: "Generación fotovoltaica híbrida y alumbrado público LED en comunidades amazónicas."
+    },
+
+    // LIMA METROPOLITANA Y CALLAO (2)
+    {
+        cui: "2578201",
+        titulo: "Sistema Integral de Seguridad Ciudadana y Videovigilancia Inteligente Lima Norte",
+        region: "Lima",
+        macroregion: "LIMA",
+        sector: "Energía",
+        entidad: "Municipalidad Metropolitana / Distrital (CIPRL)",
+        montoMillones: 84.5,
+        estado: "En Convocatoria",
+        lat: -11.9914,
+        lng: -77.0706,
+        detalle: "Central de monitoreo, red de fibra óptica y centros de comando integrados."
+    },
+    {
+        cui: "2574118",
+        titulo: "Mejoramiento del Intercambio Vial y Accesos Logísticos al Puerto del Callao",
+        region: "Callao",
+        macroregion: "LIMA",
+        sector: "Transportes",
+        entidad: "Gobierno Regional del Callao",
+        montoMillones: 248.0,
+        estado: "Priorizado / Actos Previos",
+        lat: -12.0566,
+        lng: -77.1181,
+        detalle: "Segregación de transporte de carga pesada, señalización inteligente y semaforización."
     }
 ];
