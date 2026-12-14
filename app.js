@@ -24,13 +24,11 @@ const CAPAS_BASE = {
 
 let capaActiva = CAPAS_BASE.tenue.addTo(map);
 
-// Función global para el conmutador flotante de mapa base
 window.cambiarMapaBase = function(tipo, btnElement) {
     if (!CAPAS_BASE[tipo]) return;
     map.removeLayer(capaActiva);
     capaActiva = CAPAS_BASE[tipo].addTo(map);
 
-    // Mantener la coropleta encima del mapa base pero debajo de los pines
     if (geojsonLayer) geojsonLayer.bringToFront();
     if (markersLayer) markersLayer.bringToFront();
 
@@ -38,7 +36,6 @@ window.cambiarMapaBase = function(tipo, btnElement) {
     if (btnElement) btnElement.classList.add('active');
 };
 
-// Mapeo automático de Departamento -> Macroregión
 const DEP_TO_MACROREGION = {
     "TUMBES": "NORTE", "PIURA": "NORTE", "LAMBAYEQUE": "NORTE", "LA LIBERTAD": "NORTE", "ANCASH": "NORTE", "ÁNCASH": "NORTE", "CAJAMARCA": "NORTE",
     "JUNIN": "CENTRO", "JUNÍN": "CENTRO", "HUANUCO": "CENTRO", "HUÁNUCO": "CENTRO", "PASCO": "CENTRO", "HUANCAVELICA": "CENTRO", "ICA": "CENTRO", "AYACUCHO": "CENTRO",
@@ -276,7 +273,6 @@ function seleccionarProyecto(proj) {
     document.getElementById('spRegion').textContent = proj.region;
     document.getElementById('spCui').textContent = proj.cui;
 
-    // Modelo predictivo PMO: estimación de certificados trimestrales y riesgo
     const forecastBox = document.getElementById('pmoForecastBox');
     const trimestresEst = proj.montoMillones > 300 ? 8 : proj.montoMillones > 120 ? 5 : 3;
     const cuotaTrimestral = (proj.montoMillones / trimestresEst).toFixed(1);
