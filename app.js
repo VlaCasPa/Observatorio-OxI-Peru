@@ -1,18 +1,96 @@
 // ============================================================================
 // OBSERVATORIO NACIONAL OBRAS POR IMPUESTOS (OxI) — PERÚ
-// Arquitectura WebGIS Abierta (Sin muro de login al ingreso)
+// Arquitectura WebGIS Abierta con Capas Google Maps + GeoJSON Departamental
 // ============================================================================
 
-// 1. INICIALIZAR MAPA BASE OSCURO / EJECUTIVO (CARTO DARK MATTER)
+// 1. INICIALIZAR MAPA BASE CON CAPAS DE GOOGLE MAPS
 const map = L.map('map', { zoomControl: false }).setView([-9.8, -75.0], 5.5);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe',
-    maxZoom: 19
-}).addTo(map);
+// Capas de Google Maps (lyrs: m = Calles, y = Híbrido, p = Relieve)
+const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
+});
 
-// 2. COLORES E ICONOS POR SECTOR
+const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
+});
+
+const googleTerrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
+});
+
+const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap &copy; CARTO | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
+});
+
+// Capa activa por defecto
+googleHybrid.addTo(map);
+
+// Selector de capas base en la esquina inferior izquierda
+const baseMaps = {
+    "🛰️ Google Híbrido": googleHybrid,
+    "🗺️ Google Calles": googleStreets,
+    "⛰️ Google Relieve": googleTerrain,
+    "🌑 Modo Oscuro Ejecutivo": cartoDark
+};
+L.control.layers(baseMaps, null, { position: 'bottomleft' }).addTo(map);
+
+// 2. CARGAR CAPA GEOJSON DE DEPARTAMENTOS DEL PERÚ (25 REGIONES)
+let geojsonLayer;
+
+fetch('peru_departamentos.geojson')
+    .then(res => {
+        if (!res.ok) throw new Error('Archivo peru_departamentos.geojson no encontrado aún.');
+        return res.json();
+    })
+    .then(data => {
+        geojsonLayer = L.geoJSON(data, {
+            style: function () {
+                return {
+                    color: '#10b981',       // Contorno verde esmeralda
+                    weight: 1.6,
+                    opacity: 0.9,
+                    fillColor: '#0f172a',   // Relleno sutil para contraste
+                    fillOpacity: 0.16
+                };
+            },
+            onEachFeature: function (feature, layer) {
+                const props = feature.properties || {};
+                const nombreDep = props.NOMBDEP || props.DEPARTAMEN || props.NAME_1 || props.NAME || 'Región';
+
+                layer.bindTooltip(`<strong>${nombreDep}</strong><br><small>Clic para acercar vista</small>`, {
+                    sticky: true
+                });
+
+                layer.on({
+                    mouseover: (e) => {
+                        e.target.setStyle({
+                            weight: 2.8,
+                            color: '#38bdf8',
+                            fillOpacity: 0.32
+                        });
+                    },
+                    mouseout: (e) => {
+                        geojsonLayer.resetStyle(e.target);
+                    },
+                    click: (e) => {
+                        map.fitBounds(e.target.getBounds(), { padding: [40, 40] });
+                    }
+                });
+            }
+        }).addTo(map);
+
+        // Mantener los polígonos departamentales detrás de los pines de proyectos
+        geojsonLayer.bringToBack();
+    })
+    .catch(err => console.info('Capa departamental pendiente de carga:', err.message));
+
+// 3. CONFIGURACIÓN DE COLORES E ICONOS POR SECTOR
 const SECTOR_CONFIG = {
     "Transportes": { color: "#38bdf8", icon: "🛣️" },
     "Saneamiento": { color: "#06b6d4", icon: "💧" },
@@ -25,7 +103,7 @@ let markersLayer = L.layerGroup().addTo(map);
 let proyectosFiltrados = [...PROYECTOS_OXI_PERU];
 let indiceOportunidadActual = 0;
 
-// 3. RENDERIZAR MAPA, KPIs, GRÁFICO DE BARRAS Y LISTA
+// 4. RENDERIZAR MAPA, KPIs, GRÁFICO DE BARRAS Y LISTA
 function actualizarObservatorio() {
     const macro = document.getElementById('filterMacroregion').value;
     const estado = document.getElementById('filterEstado').value;
@@ -39,12 +117,12 @@ function actualizarObservatorio() {
         return okMacro && okSector && okEstado;
     });
 
-    // Actualizar KPIs
+    // Actualizar KPIs superiores
     const sumaMonto = proyectosFiltrados.reduce((acc, item) => acc + item.montoMillones, 0);
     document.getElementById('kpiMontoTotal').textContent = `S/ ${sumaMonto.toLocaleString('es-PE', { maximumFractionDigits: 1 })} M`;
     document.getElementById('kpiProyectosCount').textContent = `${proyectosFiltrados.length} proyectos en vista`;
 
-    // Renderizar marcadores
+    // Renderizar marcadores y lista
     markersLayer.clearLayers();
     const listContainer = document.getElementById('projectListContainer');
     listContainer.innerHTML = '';
@@ -62,7 +140,6 @@ function actualizarObservatorio() {
         marker.on('click', () => seleccionarProyecto(proj));
         markersLayer.addLayer(marker);
 
-        // Tarjeta en lista izquierda
         const item = document.createElement('div');
         item.className = 'proj-item';
         item.style.borderLeftColor = cfg.color;
@@ -122,7 +199,7 @@ function seleccionarProyecto(proj) {
     document.getElementById('spCui').textContent = proj.cui;
 }
 
-// 4. BOTÓN DE CURIOSIDAD: "EXPLORAR OPORTUNIDAD"
+// 5. BOTÓN DE CURIOSIDAD: "EXPLORAR OPORTUNIDAD"
 document.getElementById('btnExplorarOportunidad').addEventListener('click', () => {
     if (proyectosFiltrados.length === 0) return;
     if (indiceOportunidadActual >= proyectosFiltrados.length) indiceOportunidadActual = 0;
@@ -133,7 +210,7 @@ document.getElementById('btnExplorarOportunidad').addEventListener('click', () =
     seleccionarProyecto(proj);
 });
 
-// 5. SIMULADOR DE RUTA CRÍTICA LEY N.° 29230
+// 6. SIMULADOR DE RUTA CRÍTICA LEY N.° 29230
 window.calcularRutaOxI = function() {
     const entidad = document.getElementById('simEntidad').value;
     const madurez = document.getElementById('simMadurez').value;
@@ -167,7 +244,7 @@ window.calcularRutaOxI = function() {
     box.innerHTML = resumen;
 };
 
-// 6. EVENTOS DE FILTROS Y MODALES
+// 7. EVENTOS DE FILTROS, PANELES Y MODALES
 document.getElementById('filterMacroregion').addEventListener('change', actualizarObservatorio);
 document.getElementById('filterEstado').addEventListener('change', actualizarObservatorio);
 document.querySelectorAll('#sectorPills .pill').forEach(btn => {
@@ -190,7 +267,7 @@ window.cerrarModal = function(id) {
     document.getElementById(id).style.display = 'none';
 };
 
-// 7. CONTADOR DE VISITAS LIBRE (SIN LOGIN) Y ENVÍO DE CONTACTO
+// 8. CONTADOR DE VISITAS LIBRE (SIN LOGIN) Y ENVÍO DE CONTACTO
 let visitasLocal = parseInt(localStorage.getItem('oxi_visitas_demo') || '128', 10);
 if (!sessionStorage.getItem('oxi_sesion_contada')) {
     visitasLocal += 1;
@@ -218,6 +295,6 @@ window.enviarMensajeContacto = function() {
     }, 1600);
 };
 
-// Inicializar vista
+// Inicializar vista al cargar
 actualizarObservatorio();
 calcularRutaOxI();
