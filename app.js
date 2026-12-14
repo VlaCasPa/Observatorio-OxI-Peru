@@ -7,7 +7,6 @@
 const map = L.map('map', { zoomControl: false }).setView([-9.8, -75.0], 5.5);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-// Capas de Google Maps (lyrs: m = Calles, y = Híbrido, p = Relieve)
 const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
     maxZoom: 20,
     attribution: '&copy; Google Maps | Datos Abiertos: PROINVERSIÓN / MEF Invierte.pe'
@@ -40,55 +39,83 @@ const baseMaps = {
 };
 L.control.layers(baseMaps, null, { position: 'bottomleft' }).addTo(map);
 
-// 2. CARGAR CAPA GEOJSON DE DEPARTAMENTOS DEL PERÚ (25 REGIONES)
+// Mapeo automático de Departamento -> Macroregión del selector
+const DEP_TO_MACROREGION = {
+    "TUMBES": "NORTE", "PIURA": "NORTE", "LAMBAYEQUE": "NORTE", "LA LIBERTAD": "NORTE", "ANCASH": "NORTE", "ÁNCASH": "NORTE", "CAJAMARCA": "NORTE",
+    "JUNIN": "CENTRO", "JUNÍN": "CENTRO", "HUANUCO": "CENTRO", "HUÁNUCO": "CENTRO", "PASCO": "CENTRO", "HUANCAVELICA": "CENTRO", "ICA": "CENTRO", "AYACUCHO": "CENTRO",
+    "AREQUIPA": "SUR", "CUSCO": "SUR", "MOQUEGUA": "SUR", "TACNA": "SUR", "PUNO": "SUR", "APURIMAC": "SUR", "APURÍMAC": "SUR",
+    "LORETO": "ORIENTE", "SAN MARTIN": "ORIENTE", "SAN MARTÍN": "ORIENTE", "UCAYALI": "ORIENTE", "AMAZONAS": "ORIENTE", "MADRE DE DIOS": "ORIENTE",
+    "LIMA": "LIMA", "CALLAO": "LIMA"
+};
+
+// 2. CARGAR CAPA GEOJSON DE DEPARTAMENTOS DEL PERÚ (departamentos_peru.geojson)
 let geojsonLayer;
 
-fetch('peru_departamentos.geojson')
+fetch('departamentos_peru.geojson')
     .then(res => {
-        if (!res.ok) throw new Error('Archivo peru_departamentos.geojson no encontrado aún.');
+        if (!res.ok) throw new Error('No se pudo cargar departamentos_peru.geojson');
         return res.json();
     })
     .then(data => {
-        geojsonLayer = L.geoJSON(data, {
+        // Deduplicar departamentos repetidos (id >= 26) para evitar polígonos superpuestos
+        const departamentosVistos = new Set();
+        const featuresUnicos = (data.features || []).filter(feature => {
+            const dep = (feature.properties?.DEPARTAMENTO || '').trim().toUpperCase();
+            if (!dep || departamentosVistos.has(dep)) return false;
+            departamentosVistos.add(dep);
+            return true;
+        });
+
+        const geojsonLimpio = {
+            type: "FeatureCollection",
+            features: featuresUnicos
+        };
+
+        geojsonLayer = L.geoJSON(geojsonLimpio, {
             style: function () {
                 return {
-                    color: '#10b981',       // Contorno verde esmeralda
+                    color: '#10b981',       // Borde verde esmeralda
                     weight: 1.6,
                     opacity: 0.9,
-                    fillColor: '#0f172a',   // Relleno sutil para contraste
-                    fillOpacity: 0.16
+                    fillColor: '#0f172a',   // Relleno oscuro translúcido
+                    fillOpacity: 0.18
                 };
             },
             onEachFeature: function (feature, layer) {
                 const props = feature.properties || {};
-                const nombreDep = props.NOMBDEP || props.DEPARTAMEN || props.NAME_1 || props.NAME || 'Región';
+                const nombreDep = (props.DEPARTAMENTO || 'Región').toUpperCase();
 
-                layer.bindTooltip(`<strong>${nombreDep}</strong><br><small>Clic para acercar vista</small>`, {
+                layer.bindTooltip(`<strong>🇵🇪 ${nombreDep}</strong><br><small>Clic para acercar y filtrar macroregión</small>`, {
                     sticky: true
                 });
 
                 layer.on({
                     mouseover: (e) => {
                         e.target.setStyle({
-                            weight: 2.8,
+                            weight: 3,
                             color: '#38bdf8',
-                            fillOpacity: 0.32
+                            fillOpacity: 0.35
                         });
                     },
                     mouseout: (e) => {
                         geojsonLayer.resetStyle(e.target);
                     },
                     click: (e) => {
-                        map.fitBounds(e.target.getBounds(), { padding: [40, 40] });
+                        map.fitBounds(e.target.getBounds(), { padding: [45, 45] });
+                        const macro = DEP_TO_MACROREGION[nombreDep];
+                        if (macro) {
+                            document.getElementById('filterMacroregion').value = macro;
+                            actualizarObservatorio();
+                        }
                     }
                 });
             }
         }).addTo(map);
 
-        // Mantener los polígonos departamentales detrás de los pines de proyectos
+        // Mantener polígonos debajo de los pines de proyectos
         geojsonLayer.bringToBack();
     })
-    .catch(err => console.info('Capa departamental pendiente de carga:', err.message));
+    .catch(err => console.error('Error cargando GeoJSON:', err));
 
 // 3. CONFIGURACIÓN DE COLORES E ICONOS POR SECTOR
 const SECTOR_CONFIG = {
@@ -117,12 +144,10 @@ function actualizarObservatorio() {
         return okMacro && okSector && okEstado;
     });
 
-    // Actualizar KPIs superiores
     const sumaMonto = proyectosFiltrados.reduce((acc, item) => acc + item.montoMillones, 0);
     document.getElementById('kpiMontoTotal').textContent = `S/ ${sumaMonto.toLocaleString('es-PE', { maximumFractionDigits: 1 })} M`;
     document.getElementById('kpiProyectosCount').textContent = `${proyectosFiltrados.length} proyectos en vista`;
 
-    // Renderizar marcadores y lista
     markersLayer.clearLayers();
     const listContainer = document.getElementById('projectListContainer');
     listContainer.innerHTML = '';
@@ -295,6 +320,6 @@ window.enviarMensajeContacto = function() {
     }, 1600);
 };
 
-// Inicializar vista al cargar
+// Inicializar vista
 actualizarObservatorio();
 calcularRutaOxI();
