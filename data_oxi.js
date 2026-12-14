@@ -3,7 +3,6 @@
 // Fuentes referenciales: Cartera PROINVERSIÓN / Topes CIPRL MEF Invierte.pe
 // ============================================================================
 
-// Topes referenciales de capacidad anual CIPRL por Gobierno Regional (en Millones de S/)
 const TOPES_CIPRL_REGIONES = {
     "ANCASH":       { nombre: "Áncash",       topeM: 1450, ejecutadoPct: 68 },
     "ÁNCASH":       { nombre: "Áncash",       topeM: 1450, ejecutadoPct: 68 },
@@ -37,9 +36,8 @@ const TOPES_CIPRL_REGIONES = {
     "MADRE DE DIOS":{ nombre: "Madre de Dios",topeM: 260,  ejecutadoPct: 39 }
 };
 
-// Cartera Nacional Referencial: 25 Proyectos (Cobertura en las 25 regiones)
 const PROYECTOS_OXI_PERU = [
-    // MACROREGIÓN NORTE (5)
+    // MACROREGIÓN NORTE (6)
     {
         cui: "2541890",
         titulo: "Mejoramiento de los Servicios de Salud del Hospital Víctor Ramos Guardia de Huaraz",
