@@ -1,16 +1,20 @@
 // ============================================================================
 // OBSERVATORIO NACIONAL OBRAS POR IMPUESTOS (OxI) — PERÚ
-// War Room PMO: Mapa Tenue Ejecutivo + Coropleta CIPRL + Control Predictivo
+// War Room PMO: Google Maps Gris Tenue + Coropleta CIPRL + 25 Regiones
 // ============================================================================
 
-// 1. INICIALIZAR MAPA BASE (TENUE POR DEFECTO + RUTAS + SATELITAL)
+// 1. INICIALIZAR MAPA BASE CON GOOGLE MAPS (GRIS TENUE / RUTAS / SATELITAL)
 const map = L.map('map', { zoomControl: false }).setView([-9.8, -75.0], 5.5);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
+// Activar clase gris tenue por defecto sobre el contenedor del mapa
+const mapContainer = document.getElementById('map');
+mapContainer.classList.add('modo-tenue');
+
 const CAPAS_BASE = {
-    tenue: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19,
-        attribution: '&copy; CARTO &copy; OpenStreetMap | Datos Abiertos: PROINVERSIÓN / MEF'
+    tenue: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps (Gris Tenue) | Datos Abiertos: PROINVERSIÓN / MEF'
     }),
     rutas: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
         maxZoom: 20,
@@ -26,6 +30,14 @@ let capaActiva = CAPAS_BASE.tenue.addTo(map);
 
 window.cambiarMapaBase = function(tipo, btnElement) {
     if (!CAPAS_BASE[tipo]) return;
+
+    // Activar o desactivar el filtro gris tenue según el botón elegido
+    if (tipo === 'tenue') {
+        mapContainer.classList.add('modo-tenue');
+    } else {
+        mapContainer.classList.remove('modo-tenue');
+    }
+
     map.removeLayer(capaActiva);
     capaActiva = CAPAS_BASE[tipo].addTo(map);
 
@@ -103,11 +115,11 @@ async function cargarCapaDepartamentos() {
             const tope = infoCiprl ? infoCiprl.topeM : 300;
 
             return {
-                color: '#1e293b',
+                color: '#0f172a',
                 weight: 1.2,
                 opacity: 0.9,
                 fillColor: getColorTopeCIPRL(tope),
-                fillOpacity: 0.32
+                fillOpacity: 0.36
             };
         },
         onEachFeature: function (feature, layer) {
@@ -125,7 +137,7 @@ async function cargarCapaDepartamentos() {
 
             layer.on({
                 mouseover: (e) => {
-                    e.target.setStyle({ weight: 2.8, color: '#38bdf8', fillOpacity: 0.55 });
+                    e.target.setStyle({ weight: 2.8, color: '#38bdf8', fillOpacity: 0.58 });
                 },
                 mouseout: (e) => {
                     geojsonLayer.resetStyle(e.target);
